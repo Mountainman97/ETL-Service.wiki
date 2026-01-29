@@ -1,5 +1,3 @@
-## Backend
-
 Two Microsoft SQL databases are maintained in the backend. One is ETL.NET, which handles the configuration and logging of the service. The other is ETL.NET_stage, which contains the transferred data.
 
 ### ETL.NET_stage
