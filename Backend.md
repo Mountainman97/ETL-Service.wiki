@@ -1,12 +1,12 @@
 Two Microsoft SQL databases are maintained in the backend. One is ETL.NET, which handles the configuration and logging of the service. The other is ETL.NET_stage, which contains the transferred data.
 
-### ETL.NET_stage
+# ETL.NET_stage
 
 This database includes staging tables, which hold the imported data. It distinguishes between transaction data (STDB) and master data (STDS) tables within the transformation schema.
 
-### ETL\.NET
+# ETL\.NET
 
-#### Service Configuration
+## Service Configuration
 
 To configure the service, the `conf.Konfigurationsparameter` table is used. Each parameter is assigned a _type_, _value_, and _minimum_ and _maximum values_.
 
@@ -16,13 +16,13 @@ Configurable parameters include:
 - `LogInterval`: number of minutes the service waits before writing an interim log
 - `Anzahl_ETL_Threads`: number of threads the service is allowed to execute in parallel
 
-#### ETL Process Configuration
+## ETL Process Configuration
 
 To set up an ETL process, the following tables and their dependencies are required:
 
 <img alt="ER_config" src="https://github.com/user-attachments/assets/1310ec97-e30f-4d7d-854c-6d15ffafc54d" />
 
-##### Workflow (ETL_Workflows)
+### Workflow (ETL_Workflows)
 
 - Master package specified by `ETL_Pakete_ID` $\rightarrow$ `ETL_Pakete`
 - Fallback package specified by `ETL_Fallback_Pakete_ID` $\rightarrow$ `ETL_Pakete`
@@ -34,7 +34,7 @@ To set up an ETL process, the following tables and their dependencies are requir
 - Set `Ist_Aktiv`to 1 to execute workflow
 - `Parallelsperre`: ensures standalone execution of workflow when necessary
 
-###### Email (conf.Email_Verteiler_Workflow)
+#### Email (conf.Email_Verteiler_Workflow)
 
 - describes for which Workflow an email should be send to what receiver (possible in CC), also only for errors
 - `ETL_Workflow_ID`: Workflow to define for
@@ -43,7 +43,7 @@ To set up an ETL process, the following tables and their dependencies are requir
 - `Nur_Fehler`: set to true if receiver only receives mail when workflow has failed
 - `Ist_Aktiv`: enables turning on and off mailing for this address
 
-##### Packages (ETL_Pakete)
+### Packages (ETL_Pakete)
 
 - Defines restrictions for _source_, _target_, or _none_ $\rightarrow$ `Paket_Quell_Ziel_Einschraenkung`
     - **TODO**: Not Implemented Yet $\rightarrow$ maybe remove
@@ -52,7 +52,7 @@ To set up an ETL process, the following tables and their dependencies are requir
 - `Parallelsperre`: ensures standalone execution of package when necessary
 - Definition of package dependencies is specified in `ETL_Paket_Abhaengigkeiten`
 
-##### Dependencies (ETL&#95;Paket&#95;Abhaengigkeiten)
+### Dependencies (ETL&#95;Paket&#95;Abhaengigkeiten)
 
 - Used to define hierarchies between packages and execution sequences
 - `ETL_Pakete_ID`: Affected package
@@ -60,21 +60,21 @@ To set up an ETL process, the following tables and their dependencies are requir
 - Relation can be en/disabled using the `Ist_Aktiv` attribute
 - `ETL_Workflow_ID`: needed to associate relation to different workflows
 
-##### Configurations (ETL_Konfigurationen)
+### Configurations (ETL_Konfigurationen)
 
 - Defines source and target connections
 - `Quell_ETL_Connections_ID`: Connection for data reads $\rightarrow$ `ETL_Verbindungen`
 - `Ziel_ETL_Connections_ID`: Connection for data writes $\rightarrow$ `ETL_Verbindungen`
 - Connection strings and connection information can then be retrieved under `ETL_Verbindungen`
 
-##### Realization (ETL&#95;Paket&#95;Umsetzungen)
+### Realization (ETL&#95;Paket&#95;Umsetzungen)
 
 - Configured through `ETL_Konfigurationen_ID` $\rightarrow$ `ETL_Konfigurationen`
 - `Parallelsperre`: ensures standalone execution of realization when necessary
 - A number of `Anzahl_Parallele_Schritte` steps can be executed simultaneously
     - If this number exceeds the service's maximum thread count, the maximum thread count is used as the limit
 
-##### Dependency between Realizations and Packages (ETL&#95;Pakete&#95;Paketumsetzungen)
+### Dependency between Realizations and Packages (ETL&#95;Pakete&#95;Paketumsetzungen)
 
 - Defines which realization belongs to which package
 - Enables reusing realization within multiple packages
@@ -84,7 +84,7 @@ To set up an ETL process, the following tables and their dependencies are requir
 - Relation can be en/disabled using the `Ist_Aktiv` attribute
 - `ETL_Workflow_ID`: needed to associate relation to different workflows
 
-##### Package Steps (ETL_Paketschritte)
+### Package Steps (ETL_Paketschritte)
 
 - `Parallelsperre`: ensures standalone execution of step when necessary
 - `Zeitscheibe`: signals that the step should be executed using the time-slicing method, meaning data will be processed on a monthly basis
@@ -106,7 +106,7 @@ To set up an ETL process, the following tables and their dependencies are requir
     - **NOTE**: this field can also include multiple tables seperated by a komma (Example: Tale1,Table2,Table3) $\rightarrow$ this enables the granted execution of transformations that can write into multiple tables
 - Both `Zieltabelle` and `Quelltabelle` are used to guarantee exclusive access to tables (read/write)
 
-#### Package Step Parameters (ETL_Paketschritt_Parameter)
+## Package Step Parameters (ETL_Paketschritt_Parameter)
 
 - Can be used to add additional parameters to step execution
 - Implemented attributes:
@@ -118,7 +118,7 @@ To set up an ETL process, the following tables and their dependencies are requir
     - *Escapecharacter*: character to use to escape in strings
     - *Leerwert* (null value): string to write when NULL value occurs
 
-##### Dependency between Package Step and Package-Step-Parameter (ETL&#95;Paketschritte&#95;Paketschritt&#95;Parameter)
+### Dependency between Package Step and Package-Step-Parameter (ETL&#95;Paketschritte&#95;Paketschritt&#95;Parameter)
 
 - Defines which parameter belongs to which step
 - Enables reusing and using multiple parameters for steps
@@ -126,7 +126,7 @@ To set up an ETL process, the following tables and their dependencies are requir
 - Relation can be en/disabled using the `Ist_Aktiv` attribute
 - `ETL_Workflow_ID`: needed to associate relation to different workflows
 
-##### Dependency between Realizations and Package Steps (ETL&#95;Paketumsetzungen&#95;Paketschritte)
+### Dependency between Realizations and Package Steps (ETL&#95;Paketumsetzungen&#95;Paketschritte)
 
 - Defines which package step belongs to which realization
 - Enables reusing packages steps within multiple realizations
@@ -135,7 +135,7 @@ To set up an ETL process, the following tables and their dependencies are requir
 - Relation can be en/disabled using the `Ist_Aktiv` attribute
 - `ETL_Workflow_ID`: needed to associate relation to different workflows
 
-#### Schedule Configuration
+## Schedule Configuration
 
 Schedules in `ETL_Zeitplaene` define when and how often workflows run. A `Anfangsdatum` and optional `Endedatum` determine execution validity. Only within this timespan the workflow is executing. In case of no end date, the workflow is executed until service stops or workflow is deactivated.
 
@@ -158,7 +158,7 @@ Additional settings, influencing the executiontime, include:
     - Triggers direct execution when the service starts
     - After the first execution, the remaining schedule will be followed
 
-#### Logging
+## Logging
 
 To monitor the operation of the service, additional tables are used for logging. These are related as follows:
 
