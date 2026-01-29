@@ -1,1 +1,0 @@
-Here we explain the Backend of the ETL-Service with its modular structure.
