@@ -1,6 +1,6 @@
 The C#.NET service should enable highly parallelized execution of ETL processes. This execution should be optimized as much as possible through configurations from the backend. It must ensure minimal resource consumption while guaranteeing rapid data processing. Additionally, the service must prevent multiple parallel processes from writing to the same tables. There should also be an option to execute processes in a standalone mode, where further parallel executions are locked. If a manual or automatic lock exists, the order of execution must be preserved (for example, through queues). Moreover, the service should support a time-slicing mechanism for handling extremely large data volumes.
 
-### Requirements
+# Requirements
 
 - Highly parallel
 - Configuration through Backend
@@ -12,9 +12,9 @@ The C#.NET service should enable highly parallelized execution of ETL processes.
     - Automatic (lock of processes when multiple process try to access the same table)
     - Guarantee the correct execution order when resolving locks (queues)
 
-### Important Used Functionalities
+# Important Used Functionalities
 
-#### Semaphores
+## Semaphores
 
 To design the process to be highly parallel, we must ensure that only one process accesses certain variables, etc., at a time. To achieve this, we use the so-called semaphore ([SemaphoreSlim (C#)](https://learn.microsoft.com/de-de/dotnet/api/system.threading.semaphoreslim?view=net-8.0)). We utilize it for two purposes:
 
@@ -28,11 +28,11 @@ To design the process to be highly parallel, we must ensure that only one proces
 
 Setting and releasing semaphores is critical and can cause issues. If semaphores are not released correctly, processes can interfere with each other, the overall process can end up in a deadlock, and a restart of the service may be necessary. Similarly, performance can be impacted. It should always be ensured that semaphores are used only as long as absolutely necessary.
 
-#### Windows-CredntialManager
+## Windows-CredntialManager
 
 To enable the service to send a result/info email, a secure authentication for the mail server has been set up in the Windows credentials. This authentication must exist on the respective system to successfully send an email.
 
-#### Environmentvariables
+## Environmentvariables
 
 To define in which environment (Production, Test, or Development) the service is executed, 3 environment variables must be set:
 - `<ServiceName>_Stage`: Identifier for Service Version (e.g., `PROD`, `TEST`, `DEV`, `IOP`)
@@ -43,13 +43,13 @@ To define in which environment (Production, Test, or Development) the service is
 
 This enables flexible execution of the service at different levels without the need to compile the code for a specific environment. To set the environment variables, the following command can be used in CMD with administrator privileges: `setx <ServiceName>_... "Value" /M` (e.g., `setx ETLService_DEV_user "ETL-User" /M`)
 
-#### Registryentries
+## Registryentries
 
 When installing the service, the installation can receive a commandlineparameter that determines the servicename (`/ServiceName=<Servicename>`). If the service shall be called ETLService, the parameter can be ignored. If service was installed with special name the name also needs to be given when uninstalling it. Otherwise the ETLServicewill be uninstalled.
 
 The Servicename also impacts the environmentvariables which start with chosen servicename.
 
-### Modules
+# Modules
 
 In the following, we describe the four main modules and their functionalities. This aims to provide a comprehensive insight into the functionalities of the modules. In the following image, you can see the general structure of the modules and their connections. Each module consists of a fundamentally similar structure with four necessary procedures: `Init` $\rightarrow$ `Start` $\rightarrow$ `Finish` and `Abort`.
 
@@ -87,9 +87,9 @@ If an unexpected error occurs during error handling, we cannot guarantee safe co
 | 44 | The termination of all scheduled executions in the database has failed |
 | 77 | An error occured while stopping the service |
 
-#### Workflow
+## Workflow
 
-##### Lifecycle
+### Lifecycle
 
 To ensure a structured and controlled execution of multiple workflows, workflows have a lifecycle. This allows us, for example, to limit the number of workflow classes created, as we can simply reuse them once they have been executed.
 
@@ -99,7 +99,7 @@ Every newly created workflow is classified as **Unknown**. Once the new or exist
 
 <img alt="Workflow_Lifecycle" src="https://github.com/user-attachments/assets/7dc1fe35-f3ff-4667-87b8-35af723967b3" />
 
-##### Functionalities
+### Functionalities
 
 In addition to the previously described procedures (Init, Start, Finish, Abort), the workflow also implements the **Create** function, which is called during creation or rescheduling. This function ensures that the `ZeitplanAusfuehrungen_ID` is set within the workflow, and the workflow is marked as **_Scheduled_**.
 
@@ -109,7 +109,7 @@ Once the workflow is started, it is set to **_Executing_** and creates the maste
 
 <img alt="Ablauf_detail_Workflow" src="https://github.com/user-attachments/assets/ec81e9e5-e70c-4a37-bed1-2fb0b2835f92" />
 
-#### Package
+## Package
 
 In addition to the four basic functions, the package also implements two additional functions. During the initialization of the package, dependent packages need to be checked. This is done in `HandleDependencies`. In this function, any packages that must be executed beforehand are run, and the package waits for their successful execution. Each dependent package is also listed in the workflow.
 
@@ -117,13 +117,13 @@ During the execution of the package, the main task is to correctly start the rea
 
 <img alt="Ablauf_detail_Package" src="https://github.com/user-attachments/assets/edf1c99a-9d62-40a2-a54b-816bb8a2df1d" />
 
-#### Realiztation
+## Realiztation
 
 The general execution of the realizations proceeds as previously described. In the case of explicit execution (`Start`), the read steps are first created. After all steps exist, they are initialized sequentially, and the execution waits for the completion of the initialization of each step. The sequential nature is important here, as we must consider the order and parallel locking. If a step must wait during initialization, subsequent steps will also be executed later. Once all steps have been successfully executed, the realization can be completed.
 
 <img alt="Ablauf_detail_Realization" src="https://github.com/user-attachments/assets/05cccab6-271a-493a-bf6a-db485323645a" />
 
-#### Step
+## Step
 
 When executing a step, several important points must be considered:
 
@@ -161,11 +161,11 @@ When executing a step, several important points must be considered:
 
 <img alt="Ablauf_detail_Step" src="https://github.com/user-attachments/assets/bf7194a1-d8ad-4e20-a0d8-d10fd365799e" />
 
-### Scheduler
+# Scheduler
 
 The scheduler is responsible for determining which workflows should be executed and when. It must take into account the conditions defined in ETL_Zeitplaene. Based on this, the next execution is recorded in ETL_Zeitplan_Ausfuehrungen, and the processor decides whether a workflow needs to be started or not.
 
-#### Basic Functionality
+## Basic Functionality
 
 The primary task of the scheduler is to calculate the next execution time for all active workflows (`GetWorkflows`). The scheduler also checks if any workflows have been disabled. Ultimately, it returns a list of workflows that are ready to be started. If an error occurs while calculating the execution time of a workflow, that error is added to an error list. This error list is logged at regular intervals, provided it contains entries for the affected workflows. The scheduler plays a crucial role in ensuring the efficient and timely execution of ETL processes, while also maintaining a record of any issues that may arise during scheduling.
 
